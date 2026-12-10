@@ -3,333 +3,178 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RemoteMic Demo</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RemoteMic</title>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <style>
-body {
-  background: #10131b;
-  color: white;
-  font-family: Arial, sans-serif;
-  padding: 15px;
-}
-.card {
-  max-width: 440px;
-  margin: 20px auto;
-  padding: 20px;
-  background: #202635;
-  border-radius: 16px;
-}
-button, textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 13px;
-  margin: 8px 0;
-  border-radius: 9px;
-  border: 0;
-  font-size: 15px;
-}
-button {
-  background: #27c786;
-  color: #07130e;
-  font-weight: bold;
-}
-button:disabled {
-  opacity: 0.4;
-}
-.stop {
-  background: #ed5555;
-  color: white;
-}
-textarea {
-  background: #111722;
-  color: white;
-  min-height: 110px;
-  border: 1px solid #566174;
-  overflow-wrap: anywhere;
-}
-.status {
-  color: #f5c85c;
-  overflow-wrap: anywhere;
-}
-.note {
-  color: #b8c2d3;
-  font-size: 13px;
-}
+body{background:#101522;color:white;font-family:Arial;padding:20px}
+.card{background:#1d293b;padding:20px;border-radius:15px;margin:15px 0}
+button{background:#2878ee;color:white;border:0;padding:14px;
+border-radius:9px;width:100%;margin-top:12px;font-size:16px}
+button.stop{background:#d94343}
+input{width:100%;padding:12px;box-sizing:border-box}
+.small{color:#b9c5d6;font-size:14px}
 </style>
 </head>
-
 <body>
-<div class="card">
-
 <h2>REMOTE MIC</h2>
-<p class="note">Consent-based WebRTC Demo</p>
+<p class="small">Consent-based live audio demo</p>
 
-<hr>
+<div class="card" id="sender" style="display:none">
+<h3>Sender — iQOO</h3>
+<p id="senderStatus">Not connected</p>
+<button id="create">Create Link</button>
+<input id="shareLink" readonly placeholder="Your link will appear here">
+<button id="share" style="display:none">Share Link</button>
+<button id="copy" style="display:none">Copy Link</button>
+<audio id="remoteAudio" controls autoplay playsinline></audio>
+<button class="stop" id="disconnect">Disconnect</button>
+</div>
 
-<h3>RECEIVER — Microphone</h3>
-<p class="note">
-Receiver must knowingly agree before starting microphone sharing.
-</p>
-
-<button id="start">Start Mic & Create Offer</button>
-
-<p id="status" class="status">Status: Not Started</p>
-
-<textarea id="offer"
-placeholder="Receiver offer will appear here"></textarea>
-
-<button id="copyOffer">Copy Offer</button>
-
-<textarea id="answer"
-placeholder="Paste listener answer here"></textarea>
-
-<button id="applyAnswer">Apply Answer</button>
-
-<hr>
-
-<h3>LISTENER</h3>
-
-<textarea id="remoteOffer"
-placeholder="Paste receiver offer here"></textarea>
-
-<button id="makeAnswer">Create Answer</button>
-
-<textarea id="localAnswer"
-placeholder="Listener answer will appear here"></textarea>
-
-<button id="copyAnswer">Copy Answer</button>
-
-<hr>
-
-<h3>Incoming Audio</h3>
-
-<audio id="audio" autoplay controls></audio>
-
-<button id="stop" class="stop" disabled>
-Stop / Disconnect
-</button>
-
-<p class="note">
-No recording is performed. Receiver controls microphone access
-and can stop sharing at any time.
-</p>
-
+<div class="card" id="receiver" style="display:none">
+<h3>Receiver — Vivo</h3>
+<p>This link shares your live microphone audio with the person who sent it.</p>
+<p id="receiverStatus">Ready</p>
+<button id="start">Start Mic</button>
+<button class="stop" id="stop" disabled>Stop Mic</button>
 </div>
 
 <script>
-let pc = null;
-let stream = null;
+let peer=null;
+let currentCall=null;
+let localStream=null;
+let senderId=null;
 
-const $ = id => document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const targetId=params.get("join");
 
-function setStatus(message) {
-  $("status").textContent = "Status: " + message;
+const sender=document.getElementById("sender");
+const receiver=document.getElementById("receiver");
+const senderStatus=document.getElementById("senderStatus");
+const receiverStatus=document.getElementById("receiverStatus");
+const remoteAudio=document.getElementById("remoteAudio");
+
+function makePeer(){
+ return new Promise((resolve,reject)=>{
+  peer=new Peer();
+  peer.on("open",id=>resolve(id));
+  peer.on("error",err=>reject(err));
+ });
 }
 
-function newPeer() {
-  pc = new RTCPeerConnection({
-    iceServers: [
-      {
-        urls: "stun:stun.l.google.com:19302"
-      }
-    ]
+if(targetId){
+ receiver.style.display="block";
+}else{
+ sender.style.display="block";
+}
+
+document.getElementById("create").onclick=async()=>{
+ try{
+  senderStatus.textContent="Creating session...";
+  const id=await makePeer();
+  senderId=id;
+  const link=location.origin+location.pathname+"?join="+encodeURIComponent(id);
+  document.getElementById("shareLink").value=link;
+  document.getElementById("share").style.display="block";
+  document.getElementById("copy").style.display="block";
+  senderStatus.textContent="Waiting for receiver...";
+  peer.on("call",call=>{
+   currentCall=call;
+   call.answer();
+   senderStatus.textContent="Receiver connected";
+   call.on("stream",stream=>{
+    remoteAudio.srcObject=stream;
+    remoteAudio.play().catch(()=>{});
+    senderStatus.textContent="Live audio connected";
+   });
+   call.on("close",()=>{
+    remoteAudio.srcObject=null;
+    senderStatus.textContent="Call ended";
+   });
+   call.on("error",()=>{
+    senderStatus.textContent="Connection error";
+   });
   });
+ }catch(e){
+  senderStatus.textContent="Error: "+e.message;
+ }
+};
 
-  pc.ontrack = event => {
-    $("audio").srcObject = event.streams[0];
-  };
+document.getElementById("share").onclick=async()=>{
+ const link=document.getElementById("shareLink").value;
+ if(navigator.share){
+  try{await navigator.share({title:"RemoteMic Session",url:link});}
+  catch(e){}
+ }else{
+  await navigator.clipboard.writeText(link);
+  alert("Link copied");
+ }
+};
 
-  pc.onconnectionstatechange = () => {
-    if (pc) {
-      setStatus("Connection: " + pc.connectionState);
-    }
-  };
+document.getElementById("copy").onclick=async()=>{
+ const box=document.getElementById("shareLink");
+ box.select();
+ try{
+  await navigator.clipboard.writeText(box.value);
+  alert("Link copied");
+ }catch(e){
+  alert("Please select and copy the link manually.");
+ }
+};
 
-  return pc;
-}
+document.getElementById("disconnect").onclick=()=>{
+ if(currentCall)currentCall.close();
+ if(peer)peer.destroy();
+ remoteAudio.srcObject=null;
+ senderStatus.textContent="Disconnected";
+};
 
-function waitForIce(peer) {
-  return new Promise(resolve => {
-    if (peer.iceGatheringState === "complete") {
-      resolve();
-      return;
-    }
+document.getElementById("start").onclick=async()=>{
+ try{
+  receiverStatus.textContent="Requesting microphone permission...";
+  localStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  receiverStatus.textContent="Microphone active. Connecting...";
+  document.getElementById("start").disabled=true;
+  document.getElementById("stop").disabled=false;
 
-    const check = () => {
-      if (peer.iceGatheringState === "complete") {
-        peer.removeEventListener(
-          "icegatheringstatechange",
-          check
-        );
-        resolve();
-      }
-    };
+  await makePeer();
+  currentCall=peer.call(targetId,localStream);
 
-    peer.addEventListener(
-      "icegatheringstatechange",
-      check
-    );
-
-    setTimeout(() => {
-      peer.removeEventListener(
-        "icegatheringstatechange",
-        check
-      );
-      resolve();
-    }, 15000);
+  currentCall.on("stream",stream=>{
+   receiverStatus.textContent="Connected. Live audio is being shared.";
   });
+  currentCall.on("close",()=>{
+   receiverStatus.textContent="Connection ended";
+   stopMic();
+  });
+  currentCall.on("error",()=>{
+   receiverStatus.textContent="Connection failed";
+  });
+ }catch(e){
+  receiverStatus.textContent="Could not start: "+e.message;
+  stopMic();
+ }
+};
+
+function stopMic(){
+ if(localStream){
+  localStream.getTracks().forEach(track=>track.stop());
+  localStream=null;
+ }
+ if(currentCall){
+  currentCall.close();
+  currentCall=null;
+ }
+ if(peer){
+  peer.destroy();
+  peer=null;
+ }
+ document.getElementById("start").disabled=false;
+ document.getElementById("stop").disabled=true;
+ receiverStatus.textContent="Microphone stopped";
 }
 
-// Copy helper with fallback
-async function copyText(id) {
-  const box = $(id);
-
-  if (!box.value.trim()) {
-    alert("There is no text to copy.");
-    return;
-  }
-
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(box.value);
-      alert("Copied successfully!");
-      return;
-    }
-  } catch (e) {
-    // Use fallback below
-  }
-
-  box.focus();
-  box.select();
-  box.setSelectionRange(0, box.value.length);
-
-  try {
-    const success = document.execCommand("copy");
-
-    if (success) {
-      alert("Copied successfully!");
-    } else {
-      alert("Copy failed. Please select and copy manually.");
-    }
-  } catch (e) {
-    alert("Copy failed. Please select and copy manually.");
-  }
-}
-
-// Receiver starts microphone only after pressing button
-$("start").onclick = async () => {
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: true
-    });
-
-    const peer = newPeer();
-
-    stream.getTracks().forEach(track => {
-      peer.addTrack(track, stream);
-    });
-
-    const offer = await peer.createOffer();
-
-    await peer.setLocalDescription(offer);
-
-    $("start").disabled = true;
-    $("stop").disabled = false;
-
-    setStatus("Microphone active — waiting for listener");
-
-    await waitForIce(peer);
-
-    $("offer").value = JSON.stringify(
-      peer.localDescription
-    );
-
-  } catch (error) {
-    setStatus("Error: " + error.message);
-    stopEverything();
-  }
-};
-
-// Listener creates answer from receiver offer
-$("makeAnswer").onclick = async () => {
-  try {
-    const peer = newPeer();
-
-    const offer = JSON.parse(
-      $("remoteOffer").value
-    );
-
-    await peer.setRemoteDescription(offer);
-
-    const answer = await peer.createAnswer();
-
-    await peer.setLocalDescription(answer);
-
-    await waitForIce(peer);
-
-    $("localAnswer").value = JSON.stringify(
-      peer.localDescription
-    );
-
-    setStatus("Answer created. Send it to receiver.");
-
-  } catch (error) {
-    setStatus("Error: " + error.message);
-  }
-};
-
-// Receiver applies listener answer
-$("applyAnswer").onclick = async () => {
-  try {
-    if (!pc) {
-      throw new Error("Start Mic first.");
-    }
-
-    const answer = JSON.parse(
-      $("answer").value
-    );
-
-    await pc.setRemoteDescription(answer);
-
-    setStatus("Answer applied. Connecting...");
-
-  } catch (error) {
-    setStatus("Error: " + error.message);
-  }
-};
-
-$("copyOffer").onclick = () => {
-  copyText("offer");
-};
-
-$("copyAnswer").onclick = () => {
-  copyText("localAnswer");
-};
-
-// Stop microphone and connection
-function stopEverything() {
-  if (stream) {
-    stream.getTracks().forEach(track => {
-      track.stop();
-    });
-    stream = null;
-  }
-
-  if (pc) {
-    pc.close();
-    pc = null;
-  }
-
-  $("audio").srcObject = null;
-  $("start").disabled = false;
-  $("stop").disabled = true;
-
-  setStatus("Stopped");
-}
-
-$("stop").onclick = stopEverything;
-
+document.getElementById("stop").onclick=stopMic;
 </script>
 </body>
 </html>

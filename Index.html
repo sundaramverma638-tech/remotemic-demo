@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Remote Mic Demo</title>
+<style>
+body {
+  background: #10131b;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 35px 15px;
+}
+.card {
+  background: #202635;
+  padding: 25px;
+  border-radius: 18px;
+  max-width: 360px;
+  margin: auto;
+}
+button {
+  padding: 14px 22px;
+  margin: 10px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 16px;
+}
+#start { background: #27c786; }
+#stop { background: #ed5555; color: white; }
+#status { margin-top: 20px; color: #f5c85c; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>REMOTE MIC</h2>
+  <p>Receiver Microphone Demo</p>
+  <button id="start">Start Mic</button>
+  <button id="stop" disabled>Stop Mic</button>
+  <p id="status">Status: Not Started</p>
+</div>
+
+<script>
+let audioStream = null;
+
+const startButton = document.getElementById("start");
+const stopButton = document.getElementById("stop");
+const statusText = document.getElementById("status");
+
+startButton.onclick = async () => {
+  try {
+    audioStream = await navigator.mediaDevices.getUserMedia({
+      audio: true
+    });
+
+    statusText.textContent = "Status: Microphone Active";
+    startButton.disabled = true;
+    stopButton.disabled = false;
+  } catch (error) {
+    statusText.textContent = "Microphone permission denied or unavailable.";
+  }
+};
+
+stopButton.onclick = () => {
+  if (audioStream) {
+    audioStream.getTracks().forEach(track => track.stop());
+    audioStream = null;
+  }
+
+  statusText.textContent = "Status: Stopped";
+  startButton.disabled = false;
+  stopButton.disabled = true;
+};
+</script>
+</body>
+</html>

@@ -4,74 +4,182 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Remote Mic Demo</title>
+<title>RemoteMic Consent Demo</title>
 <style>
 body {
-  background: #10131b;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 35px 15px;
+  background:#10131b;
+  color:white;
+  font-family:Arial,sans-serif;
+  padding:20px;
 }
 .card {
-  background: #202635;
-  padding: 25px;
-  border-radius: 18px;
-  max-width: 360px;
-  margin: auto;
+  max-width:440px;
+  margin:20px auto;
+  padding:20px;
+  background:#202635;
+  border-radius:16px;
 }
-button {
-  padding: 14px 22px;
-  margin: 10px;
-  border: 0;
-  border-radius: 10px;
-  font-size: 16px;
+button,textarea {
+  width:100%;
+  box-sizing:border-box;
+  padding:13px;
+  margin:8px 0;
+  border-radius:9px;
+  border:0;
+  font-size:15px;
 }
-#start { background: #27c786; }
-#stop { background: #ed5555; color: white; }
-#status { margin-top: 20px; color: #f5c85c; }
+button { background:#27c786; color:#07130e; font-weight:bold; }
+button:disabled { opacity:.4; }
+textarea {
+  background:#111722;
+  color:white;
+  min-height:110px;
+  border:1px solid #566174;
+}
+.status { color:#f5c85c; }
+.note { color:#b8c2d3; font-size:13px; }
 </style>
 </head>
 <body>
 <div class="card">
-  <h2>REMOTE MIC</h2>
-  <p>Receiver Microphone Demo</p>
-  <button id="start">Start Mic</button>
-  <button id="stop" disabled>Stop Mic</button>
-  <p id="status">Status: Not Started</p>
+<h2>REMOTE MIC</h2>
+<p class="note">Consent-based WebRTC learning demo</p>
+
+<h3>Receiver — Microphone</h3>
+<p class="note">Only start when you agree to share live audio.</p>
+<button id="start">Start Mic & Create Offer</button>
+<p id="status" class="status">Status: Not started</p>
+
+<label>Offer / Answer exchange</label>
+<textarea id="offer" placeholder="Offer appears here. Copy it to the listener."></textarea>
+<button id="copyOffer">Copy Offer</button>
+
+<textarea id="answer" placeholder="Paste listener's answer here."></textarea>
+<button id="applyAnswer">Apply Answer</button>
+
+<hr>
+
+<h3>Listener</h3>
+<textarea id="remoteOffer" placeholder="Paste receiver's offer here."></textarea>
+<button id="makeAnswer">Create Answer</button>
+<textarea id="localAnswer" placeholder="Listener's answer appears here."></textarea>
+<button id="copyAnswer">Copy Answer</button>
+
+<h3>Incoming audio</h3>
+<audio id="audio" autoplay controls></audio>
+
+<button id="stop" style="background:#ed5555;color:white" disabled>Stop / Disconnect</button>
+<p class="note">
+The receiver controls microphone access. No audio is recorded by this page.
+</p>
 </div>
 
 <script>
-let audioStream = null;
+let pc = null;
+let stream = null;
 
-const startButton = document.getElementById("start");
-const stopButton = document.getElementById("stop");
-const statusText = document.getElementById("status");
+const $ = id => document.getElementById(id);
+const status = text => $("status").textContent = "Status: " + text;
 
-startButton.onclick = async () => {
+function newPeer() {
+  pc = new RTCPeerConnection({
+    iceServers: [{urls:"stun:stun.l.google.com:19302"}]
+  });
+
+  pc.ontrack = event => {
+    $("audio").srcObject = event.streams[0];
+  };
+
+  pc.onconnectionstatechange = () => {
+    if (pc) status("Connection: " + pc.connectionState);
+  };
+
+  return pc;
+}
+
+function waitForIce(peer) {
+  return new Promise(resolve => {
+    if (peer.iceGatheringState === "complete") return resolve();
+    const check = () => {
+      if (peer.iceGatheringState === "complete") {
+        peer.removeEventListener("icegatheringstatechange", check);
+        resolve();
+      }
+    };
+    peer.addEventListener("icegatheringstatechange", check);
+    setTimeout(resolve, 12000);
+  });
+}
+
+$("start").onclick = async () => {
   try {
-    audioStream = await navigator.mediaDevices.getUserMedia({
-      audio: true
-    });
+    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const peer = newPeer();
+    stream.getTracks().forEach(track => peer.addTrack(track,stream));
 
-    statusText.textContent = "Status: Microphone Active";
-    startButton.disabled = true;
-    stopButton.disabled = false;
-  } catch (error) {
-    statusText.textContent = "Microphone permission denied or unavailable.";
+    const offer = await peer.createOffer();
+    await peer.setLocalDescription(offer);
+    status("Microphone active — waiting for listener");
+    $("stop").disabled = false;
+    $("start").disabled = true;
+
+    await waitForIce(peer);
+    $("offer").value = JSON.stringify(peer.localDescription);
+  } catch (e) {
+    status("Could not start: " + e.message);
+    stopEverything();
   }
 };
 
-stopButton.onclick = () => {
-  if (audioStream) {
-    audioStream.getTracks().forEach(track => track.stop());
-    audioStream = null;
+$("makeAnswer").onclick = async () => {
+  try {
+    const peer = newPeer();
+    const offer = JSON.parse($("remoteOffer").value);
+    await peer.setRemoteDescription(offer);
+    const answer = await peer.createAnswer();
+    await peer.setLocalDescription(answer);
+    await waitForIce(peer);
+    $("localAnswer").value = JSON.stringify(peer.localDescription);
+    status("Answer created — send it to receiver");
+  } catch(e) {
+    status("Error: " + e.message);
   }
-
-  statusText.textContent = "Status: Stopped";
-  startButton.disabled = false;
-  stopButton.disabled = true;
 };
+
+$("applyAnswer").onclick = async () => {
+  try {
+    if (!pc) throw new Error("Start Mic first");
+    await pc.setRemoteDescription(JSON.parse($("answer").value));
+    status("Answer applied — connecting");
+  } catch(e) {
+    status("Error: " + e.message);
+  }
+};
+
+$("copyOffer").onclick = () => {
+  navigator.clipboard.writeText($("offer").value);
+};
+
+$("copyAnswer").onclick = () => {
+  navigator.clipboard.writeText($("localAnswer").value);
+};
+
+function stopEverything() {
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+  if (pc) {
+    pc.close();
+    pc = null;
+  }
+  $("audio").srcObject = null;
+  $("start").disabled = false;
+  $("stop").disabled = true;
+  status("Stopped");
+}
+
+$("stop").onclick = stopEverything;
 </script>
 </body>
 </html>

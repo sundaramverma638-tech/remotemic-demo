@@ -1,180 +1,571 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RemoteMic</title>
-<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-<style>
-body{background:#101522;color:white;font-family:Arial;padding:20px}
-.card{background:#1d293b;padding:20px;border-radius:15px;margin:15px 0}
-button{background:#2878ee;color:white;border:0;padding:14px;
-border-radius:9px;width:100%;margin-top:12px;font-size:16px}
-button.stop{background:#d94343}
-input{width:100%;padding:12px;box-sizing:border-box}
-.small{color:#b9c5d6;font-size:14px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CM-KAMAL Online Application Form</title>
+  <style>
+    :root {
+      --navy: #0b3a66;
+      --navy-dark: #072847;
+      --cream: #fff9e6;
+      --border: #c9d6e3;
+      --text: #1b2430;
+      --muted: #556270;
+      --danger: #b91c1c;
+      --ok: #15803d;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+      background: #eef2f6;
+      color: var(--text);
+    }
+
+    .topbar {
+      background: var(--navy-dark);
+      color: #fff;
+      font-size: 12px;
+      padding: 6px 14px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hero-header {
+      background: #fff;
+      border-bottom: 4px solid var(--navy);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .portrait-slot, .emblem-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 72px;
+    }
+
+    .portrait-slot img {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    .emblem-slot img {
+      width: 76px;
+      height: 76px;
+      object-fit: contain;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .slot-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .title-block {
+      text-align: center;
+      flex: 1;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--navy);
+    }
+
+    .title-block p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .nav-strip {
+      background: var(--navy);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 12px;
+    }
+
+    .nav-strip button {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .nav-strip button.active, .nav-strip button:hover {
+      background: #fff;
+      color: var(--navy);
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 16px auto;
+      padding: 0 12px 40px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .card-body {
+      padding: 14px;
+    }
+
+    .note-box {
+      background: var(--cream);
+      border: 1px solid #e6d59c;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .req { color: var(--danger); }
+
+    input[type="text"], input[type="tel"], select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #9fb3c8;
+      border-radius: 5px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    .inline-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .check-item, .radio-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .declaration-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .declaration-item {
+      background: #f8fafc;
+      border: 1px solid #dce5ee;
+      border-radius: 6px;
+      padding: 9px 11px;
+    }
+
+    .btn {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn.secondary { background: #475569; }
+    .btn.success { background: var(--ok); }
+    .btn.outline {
+      background: #fff;
+      color: var(--navy);
+      border: 1px solid var(--navy);
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .status-msg {
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .error-text { color: var(--danger); font-size: 12px; margin-top: 4px; }
+    .ok-text { color: var(--ok); }
+
+    .otp-box {
+      margin-top: 10px;
+      padding: 10px;
+      background: #f1f5f9;
+      border-radius: 6px;
+      display: none;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .otp-box.show { display: flex; }
+
+    #receiptView {
+      display: none;
+      background: #fff;
+      border: 2px solid var(--navy);
+      border-radius: 8px;
+      padding: 20px;
+    }
+
+    .receipt-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+    }
+
+    .receipt-table th, .receipt-table td {
+      border: 1px solid #cbd5e1;
+      padding: 9px 12px;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    .receipt-table th { background: #f1f5f9; width: 38%; }
+
+    @media print {
+      .topbar, .nav-strip, #formSection, .no-print { display: none !important; }
+      body { background: #fff; }
+      #receiptView { display: block !important; border: none; padding: 0; }
+    }
+  </style>
 </head>
 <body>
-<h2>REMOTE MIC</h2>
-<p class="small">Consent-based live audio demo</p>
+  <div class="topbar">
+    <span>CM-KAMAL Portal (Demo / Prototype)</span>
+    <span>A- | A | A+</span>
+  </div>
 
-<div class="card" id="sender" style="display:none">
-<h3>Sender — iQOO</h3>
-<p id="senderStatus">Not connected</p>
-<button id="create">Create Link</button>
-<input id="shareLink" readonly placeholder="Your link will appear here">
-<button id="share" style="display:none">Share Link</button>
-<button id="copy" style="display:none">Copy Link</button>
-<audio id="remoteAudio" controls autoplay playsinline></audio>
-<button class="stop" id="disconnect">Disconnect</button>
-</div>
+  <header class="hero-header">
+    <div class="portrait-slot">
+      <img src="19385.png" alt="Header Left Portrait" onerror="this.style.background='#e2e8f0';" />
+      <span class="slot-label">19385.png</span>
+    </div>
 
-<div class="card" id="receiver" style="display:none">
-<h3>Receiver — Vivo</h3>
-<p>This link shares your live microphone audio with the person who sent it.</p>
-<p id="receiverStatus">Ready</p>
-<button id="start">Start Mic</button>
-<button class="stop" id="stop" disabled>Stop Mic</button>
-</div>
+    <div class="title-block">
+      <h1>मुख्यमंत्री कर्मशील आत्मनिर्भर महिला लाभ योजना (CM-KAMAL)</h1>
+      <p>ऑनलाइन आवेदन प्रपत्र — डेमो वेब संस्करण</p>
+    </div>
 
-<script>
-let peer=null;
-let currentCall=null;
-let localStream=null;
-let senderId=null;
+    <div class="emblem-slot">
+      <img src="19387.jpg" alt="Scheme Emblem" onerror="this.style.background='#e2e8f0';" />
+      <span class="slot-label">19387.jpg</span>
+    </div>
 
-const params=new URLSearchParams(location.search);
-const targetId=params.get("join");
+    <div class="portrait-slot">
+      <img src="19386.png" alt="Header Right Portrait" onerror="this.style.background='#e2e8f0';" />
+      <span class="slot-label">19386.png</span>
+    </div>
+  </header>
 
-const sender=document.getElementById("sender");
-const receiver=document.getElementById("receiver");
-const senderStatus=document.getElementById("senderStatus");
-const receiverStatus=document.getElementById("receiverStatus");
-const remoteAudio=document.getElementById("remoteAudio");
+  <nav class="nav-strip">
+    <button type="button" class="active" onclick="showTab('form')">नया आवेदन भरें</button>
+    <button type="button" onclick="loadDraft()">ड्राफ्ट लोड करें</button>
+    <button type="button" onclick="showTab('receipt')">पावती देखें</button>
+  </nav>
 
-function makePeer(){
- return new Promise((resolve,reject)=>{
-  peer=new Peer();
-  peer.on("open",id=>resolve(id));
-  peer.on("error",err=>reject(err));
- });
-}
+  <main class="container">
+    <div class="note-box">
+      <strong>सूचना:</strong> यह एक स्वतंत्र डेमो वेब फ़ॉर्म है। डेमो OTP <code>123456</code> है। तीनों इमेज फ़ाइलों (<code>19385.png</code>, <code>19387.jpg</code>, <code>19386.png</code>) को इसी <code>index.html</code> के साथ फ़ोल्डर में रखें।
+    </div>
 
-if(targetId){
- receiver.style.display="block";
-}else{
- sender.style.display="block";
-}
+    <form id="formSection" onsubmit="submitForm(event)" novalidate>
+      <!-- भाग 1 -->
+      <section class="card">
+        <div class="card-header">भाग 1 – आधार प्रमाणीकरण / Aadhaar Authentication</div>
+        <div class="card-body">
+          <label class="field-label" for="aadhaar">आधार (12-अंक) <span class="req">*</span></label>
+          <input type="text" id="aadhaar" maxlength="12" inputmode="numeric" placeholder="12 अंकों का आधार नंबर दर्ज करें" />
+          <div id="aadhaarErr" class="error-text"></div>
 
-document.getElementById("create").onclick=async()=>{
- try{
-  senderStatus.textContent="Creating session...";
-  const id=await makePeer();
-  senderId=id;
-  const link=location.origin+location.pathname+"?join="+encodeURIComponent(id);
-  document.getElementById("shareLink").value=link;
-  document.getElementById("share").style.display="block";
-  document.getElementById("copy").style.display="block";
-  senderStatus.textContent="Waiting for receiver...";
-  peer.on("call",call=>{
-   currentCall=call;
-   call.answer();
-   senderStatus.textContent="Receiver connected";
-   call.on("stream",stream=>{
-    remoteAudio.srcObject=stream;
-    remoteAudio.play().catch(()=>{});
-    senderStatus.textContent="Live audio connected";
-   });
-   call.on("close",()=>{
-    remoteAudio.srcObject=null;
-    senderStatus.textContent="Call ended";
-   });
-   call.on("error",()=>{
-    senderStatus.textContent="Connection error";
-   });
-  });
- }catch(e){
-  senderStatus.textContent="Error: "+e.message;
- }
-};
+          <label class="check-item" style="margin-top: 10px;">
+            <input type="checkbox" id="aadhaarConsent" />
+            <span>मैं CM-KAMAL योजना पोर्टल पर ई-केवाईसी सत्यापन हेतु अपनी सहमति देती हूँ।</span>
+          </label>
 
-document.getElementById("share").onclick=async()=>{
- const link=document.getElementById("shareLink").value;
- if(navigator.share){
-  try{await navigator.share({title:"RemoteMic Session",url:link});}
-  catch(e){}
- }else{
-  await navigator.clipboard.writeText(link);
-  alert("Link copied");
- }
-};
+          <div style="margin-top: 12px;">
+            <button type="button" class="btn" onclick="sendDemoOtp()">OTP भेजें</button>
+            <span id="otpBadge" class="status-msg" style="margin-left: 8px;"></span>
+          </div>
 
-document.getElementById("copy").onclick=async()=>{
- const box=document.getElementById("shareLink");
- box.select();
- try{
-  await navigator.clipboard.writeText(box.value);
-  alert("Link copied");
- }catch(e){
-  alert("Please select and copy the link manually.");
- }
-};
+          <div id="otpBox" class="otp-box">
+            <input type="text" id="otpInput" maxlength="6" placeholder="OTP दर्ज करें (123456)" style="max-width: 210px;" />
+            <button type="button" class="btn success" onclick="verifyDemoOtp()">OTP सत्यापित करें</button>
+          </div>
+        </div>
+      </section>
 
-document.getElementById("disconnect").onclick=()=>{
- if(currentCall)currentCall.close();
- if(peer)peer.destroy();
- remoteAudio.srcObject=null;
- senderStatus.textContent="Disconnected";
-};
+      <!-- भाग 2 -->
+      <section class="card">
+        <div class="card-header">भाग 2 – वोटर आईडी (EPIC) सत्यापन</div>
+        <div class="card-body">
+          <div class="inline-row">
+            <label class="radio-item"><input type="radio" name="epic" value="EPIC नंबर उपलब्ध है" checked /> EPIC नंबर उपलब्ध है</label>
+            <label class="radio-item"><input type="radio" name="epic" value="फॉर्म 6 पंजीकरण संख्या उपलब्ध है" /> फॉर्म 6 का पंजीकरण संख्या उपलब्ध है</label>
+            <label class="radio-item"><input type="radio" name="epic" value="उपरोक्त दोनों उपलब्ध नहीं हैं" /> उपरोक्त दोनों उपलब्ध नहीं हैं</label>
+          </div>
+        </div>
+      </section>
 
-document.getElementById("start").onclick=async()=>{
- try{
-  receiverStatus.textContent="Requesting microphone permission...";
-  localStream=await navigator.mediaDevices.getUserMedia({audio:true});
-  receiverStatus.textContent="Microphone active. Connecting...";
-  document.getElementById("start").disabled=true;
-  document.getElementById("stop").disabled=false;
+      <!-- भाग 3 -->
+      <section class="card">
+        <div class="card-header">भाग 3 – पता, स्थिति व कार्य विवरण</div>
+        <div class="card-body">
+          <div class="inline-row" style="margin-bottom: 12px;">
+            <strong>क्षेत्र:</strong>
+            <label class="radio-item"><input type="radio" name="areaType" value="ग्रामीण" checked /> ग्रामीण</label>
+            <label class="radio-item"><input type="radio" name="areaType" value="शहरी" /> शहरी</label>
+          </div>
 
-  await makePeer();
-  currentCall=peer.call(targetId,localStream);
+          <div class="grid-4">
+            <div>
+              <label class="field-label" for="district">जनपद <span class="req">*</span></label>
+              <select id="district" onchange="onDistrictChange()">
+                <option value="">-- चुनें --</option>
+                <option value="प्रयागराज">प्रयागराज</option>
+                <option value="उन्नाव">उन्नाव</option>
+                <option value="लखनऊ">लखनऊ</option>
+                <option value="वाराणसी">वाराणसी</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="tehsil">तहसील <span class="req">*</span></label>
+              <select id="tehsil" onchange="onTehsilChange()">
+                <option value="">-- पहले जनपद चुनें --</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="block">ब्लॉक / वार्ड <span class="req">*</span></label>
+              <select id="block" onchange="onBlockChange()">
+                <option value="">-- पहले तहसील चुनें --</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="panchayat">ग्राम पंचायत / ग्राम <span class="req">*</span></label>
+              <select id="panchayat" onchange="toggleCustomVillage()">
+                <option value="">-- पहले ब्लॉक चुनें --</option>
+              </select>
+              <input type="text" id="panchayatCustom" placeholder="लिस्ट में न हो तो ग्राम/वार्ड लिखें" style="display:none; margin-top:6px;" />
+            </div>
+          </div>
 
-  currentCall.on("stream",stream=>{
-   receiverStatus.textContent="Connected. Live audio is being shared.";
-  });
-  currentCall.on("close",()=>{
-   receiverStatus.textContent="Connection ended";
-   stopMic();
-  });
-  currentCall.on("error",()=>{
-   receiverStatus.textContent="Connection failed";
-  });
- }catch(e){
-  receiverStatus.textContent="Could not start: "+e.message;
-  stopMic();
- }
-};
+          <div class="grid-2" style="margin-top: 14px;">
+            <div>
+              <label class="field-label">वैवाहिक स्थिति <span class="req">*</span></label>
+              <div class="inline-row">
+                <label class="radio-item"><input type="radio" name="marital" value="विवाहित" checked /> विवाहित</label>
+                <label class="radio-item"><input type="radio" name="marital" value="अविवाहित" /> अविवाहित</label>
+                <label class="radio-item"><input type="radio" name="marital" value="विधवा" /> विधवा</label>
+              </div>
+            </div>
+            <div>
+              <label class="field-label">वर्ग <span class="req">*</span></label>
+              <div class="inline-row">
+                <label class="radio-item"><input type="radio" name="category" value="सामान्य" checked /> सामान्य</label>
+                <label class="radio-item"><input type="radio" name="category" value="अन्य पिछड़ा वर्ग" /> अन्य पिछड़ा वर्ग</label>
+                <label class="radio-item"><input type="radio" name="category" value="अनुसूचित जाति/जनजाति" /> अनुसूचित जाति/जनजाति</label>
+                <label class="radio-item"><input type="radio" name="category" value="EWS" /> EWS</label>
+              </div>
+            </div>
+          </div>
 
-function stopMic(){
- if(localStream){
-  localStream.getTracks().forEach(track=>track.stop());
-  localStream=null;
- }
- if(currentCall){
-  currentCall.close();
-  currentCall=null;
- }
- if(peer){
-  peer.destroy();
-  peer=null;
- }
- document.getElementById("start").disabled=false;
- document.getElementById("stop").disabled=true;
- receiverStatus.textContent="Microphone stopped";
-}
+          <div class="grid-2" style="margin-top: 14px;">
+            <div>
+              <label class="field-label" for="sector">सेक्टर चुनें</label>
+              <select id="sector">
+                <option value="">-- सेक्टर चुनें --</option>
+                <option value="सिलाई व कढ़ाई">सिलाई व कढ़ाई</option>
+                <option value="खाद्य प्रसंस्करण">खाद्य प्रसंस्करण</option>
+                <option value="डिजिटल सेवा">डिजिटल सेवा</option>
+                <option value="ब्यूटी व वेलनेस">ब्यूटी व वेलनेस</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="occupation">व्यवसाय चुनें</label>
+              <select id="occupation">
+                <option value="">-- व्यवसाय चुनें --</option>
+                <option value="बुटीक / टेलरिंग">बुटीक / टेलरिंग</option>
+                <option value="गृह उद्योग">गृह उद्योग</option>
+                <option value="किराना / रिटेल">किराना / रिटेल</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
 
-document.getElementById("stop").onclick=stopMic;
-</script>
-</body>
-</html>
+      <!-- भाग 4 -->
+      <section class="card">
+        <div class="card-header">भाग 4 – स्व-घोषणा</div>
+        <div class="card-body declaration-list" id="declarations">
+          <label class="declaration-item check-item"><input type="checkbox" class="decl" /><span>1. मैं उत्तर प्रदेश की निवासी हूँ और मतदाता सूची की पात्रता के अनुसार अर्हित हूँ।</span></label>
+          <label class="declaration-item check-item"><input type="checkbox" class="decl" /><span>2. मैं या मेरी कोई इकाई ब्लैक लिस्टेड नहीं है।</span></label>
+          <label class="declaration-item check-item"><input type="checkbox" class="decl" /><span>3. मेरे परिवार का कोई सदस्य सरकारी सेवा में कार्यरत नहीं है।</span></label>
+          <label class="declaration-item check-item"><input type="checkbox" class="decl" /><span>4. मैं स्वयं संविदा/आउटसोर्सिंग के आधार पर सरकारी विभाग में कार्यरत नहीं हूँ।</span></label>
+          <label class="declaration-item check-item"><input type="checkbox" class="decl" /><span>5. मैं किसी निर्वाचित पद का वर्तमान पदधारी नहीं हूँ।</span></label>
+          <label class="declaration-item check-item"><input type="checkbox" class="decl" /><span>6. मेरे परिवार की किसी अन्य महिला सदस्य द्वारा इस योजना में आवेदन नहीं किया गया है।</span></label>
+          <label class="declaration-item check-item"><input type="checkbox" class="decl" /><span>7. मेरे आधार व वोटर आईडी के नाम में भिन्नता होने पर विवरण सुधार हेतु बाध्य हूँ।</span></label>
+          <label class="declaration-item check-item"><input type="checkbox" class="decl" /><span>8. मेरे द्वारा दी गई सभी सूचनाएँ सत्य एवं सही हैं।</span></label>
+        </div>
+      </section>
+
+      <!-- आवेदक विवरण -->
+      <section class="card">
+        <div class="card-header">आवेदक का नाम, मोबाइल नंबर एवं सत्यापन</div>
+        <div class="card-body grid-2">
+          <div>
+            <label class="field-label" for="applicantName">आवेदक का नाम (हिंदी / अंग्रेज़ी) <span class="req">*</span></label>
+            <input type="text" id="applicantName" placeholder="उदा. शहनाज (Shahnaj)" />
+          </div>
+          <div>
+            <label class="field-label" for="mobile">मोबाइल नंबर (10 अंक) <span class="req">*</span></label>
+            <input type="tel" id="mobile" maxlength="10" inputmode="numeric" placeholder="10 अंकों का मोबाइल नंबर" />
+          </div>
+          <div>
+            <label class="field-label" for="mobileConfirm">मोबाइल नंबर पुनः दर्ज करें <span class="req">*</span></label>
+            <input type="tel" id="mobileConfirm" maxlength="10" inputmode="numeric" placeholder="मोबाइल नंबर दोहराएँ" />
+          </div>
+          <div>
+            <label class="field-label" for="altMobile">वैकल्पिक मोबाइल नंबर (यदि हो)</label>
+            <input type="tel" id="altMobile" maxlength="10" inputmode="numeric" placeholder="वैकल्पिक नंबर" />
+          </div>
+        </div>
+      </section>
+
+      <div class="action-bar">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn secondary" onclick="saveDraft()">ड्राफ्ट सेव करें</button>
+          <button type="button" class="btn outline" onclick="resetForm()">रीसेट करें</button>
+        </div>
+        <button type="submit" class="btn success">आवेदन जमा करें</button>
+      </div>
+      <div id="formStatus" class="status-msg"></div>
+    </form>
+
+    <!-- पावती -->
+    <section id="receiptView">
+      <h2 style="margin-top:0; color:var(--navy);">आवेदन पावती / Acknowledgement Receipt</h2>
+      <p style="color:var(--ok); font-weight:600;">आपका आवेदन सफलतापूर्वक जमा हो गया है (डेमो पावती)।</p>
+      <table class="receipt-table">
+        <tr><th>आवेदन संख्या (Application No.)</th><td id="rAppNo"></td></tr>
+        <tr><th>आवेदिका का नाम</th><td id="rName"></td></tr>
+        <tr><th>आधार नंबर (Masked)</th><td id="rAadhaar"></td></tr>
+        <tr><th>क्षेत्र / जनपद / तहसील / ब्लॉक / ग्राम</th><td id="rLocation"></td></tr>
+        <tr><th>मोबाइल नंबर</th><td id="rMobile"></td></tr>
+        <tr><th>वर्ग / वैवाहिक स्थिति</th><td id="rMeta"></td></tr>
+        <tr><th>सेक्टर / व्यवसाय</th><td id="rWork"></td></tr>
+        <tr><th>जमा तिथि व समय</th><td id="rDate"></td></tr>
+      </table>
+      <div class="no-print" style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn" onclick="printReceipt()">प्रिंट / PDF डाउनलोड</button>
+        <button type="button" class="btn outline" onclick="showTab('form')">फ़ॉर्म पर वापस जाएं</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const LOCATION_DATA = {
+      "प्रयागराज": {
+        "सदर": {
+          "चाका": ["महेवा", "नैनी ग्राम", "दांडी", "Other / Manual"],
+          "सोरांव": ["सोरांव", "अभयपुर", "मलक हरहर", "Other / Manual"]
+        },
+        "फूलपुर": {
+          "फूलपुर": ["झूंसी", "बहादुरपुर", "सराय इनायत", "Other / Manual"],
+          "सहसों": ["सहसों", "बरौत", "Other / Manual"]
+        },
+        "हंडिया": {
+          "हंडिया": ["हंडिया खास", "सैदाबाद", "Other / Manual"],
+          "धनूपुर": ["धनूपुर", "उग्रसेनपुर", "Other / Manual"]
+        },
+        "करछना": {
+          "करछना": ["करछना", "भीटा", "Other / Manual"],
+          "कौंधियारा": ["कौंधियारा", "देवरा", "Other / Manual"]
+        },
+        "बारा": {
+          "जसरा": ["जसरा", "घूरपुर", "Other / Manual"],
+          "शंकरगढ़": ["शंकरगढ़", "नीबी", "Other / Manual"]
+        },
+        "मेजा": {
+          "मेजा": ["मेजा खास", "सिरसा", "Other / Manual"],
+          "उरुवा": ["उरुवा", "कोहड़ार", "Other / Manual"]
+        },
+        "कोरांव": {
+          "कोरांव": ["कोरांव", "बैरहना", "Other / Manual"],
+          "मांडा": ["मांडा खास", "भरतपुर", "Other / Manual"]
+        },
+        "सोरांव (उत्तर)": {
+          "होलागढ़": ["होलागढ़", "मऊआइमा", "Other / Manual"]
+        }
+      },
+      "उन्नाव": {
+        "उन्नाव सदर": {
+          "सिकंदरपुर कर्ण": ["सिकंदरपुर", "Other / Manual"],
+          "बिछिया": ["बिछिया", "Other / Manual"]
+        },
+        "सफीपुर": {
+          "सफीपुर": ["सफीपुर", "फतेहपुर चौरा
